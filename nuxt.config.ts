@@ -17,9 +17,10 @@ export default defineNuxtConfig({
 		"shadcn-nuxt",
 	],
 	devtools: { enabled: true },
+	robots: { robotsTxt: false },
 	app: {
 		pageTransition: { name: "page", mode: "out-in" },
-		baseURL: process.env.NUXT_APP_BASE_URL || "/",
+		baseURL: process.env.NUXT_APP_BASE_URL || "/openquery.dev/",
 	},
 	css: ["~/assets/css/main.css", "katex/dist/katex.min.css"],
 	site: {
@@ -34,7 +35,11 @@ export default defineNuxtConfig({
 	vite: {
 		plugins: [tailwindcss()],
 		optimizeDeps: {
-			include: ["@unhead/schema-org/vue"],
+			include: [
+				"@unhead/schema-org/vue",
+				"rehype-katex",
+				"remark-math",
+			],
 		},
 	},
 	eslint: {
@@ -82,6 +87,8 @@ export default defineNuxtConfig({
 		dirs: [
 			// Scan top-level component files (e.g. PageTitle.vue)
 			{ path: "~/components", pattern: "*.vue", prefix: "" },
+			// Override MDC prose components (e.g. ProseImg.vue)
+			{ path: "~/components/prose", pathPrefix: false, prefix: "", global: true, priority: 10 },
 			// Scan app-specific components (Navbar, Footer, etc.)
 			{ path: "~/components/app", prefix: "App" },
 			// shadcn-nuxt handles ~/components/ui via its own registration;

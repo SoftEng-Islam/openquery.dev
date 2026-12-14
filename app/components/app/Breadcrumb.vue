@@ -1,14 +1,42 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 
 const route = useRoute()
 
 interface BreadcrumbItem {
 	label: string
-	path?: string
+	to?: RouteLocationRaw
 	active: boolean
 }
+
+const { data: blogMeta } = await useAsyncData('breadcrumb-blog-meta', async () => {
+	const pages = await queryCollection('content')
+		.select('path', 'category')
+		.where('path', 'LIKE', '/blog/%')
+		.all()
+
+	const folderCategories: Record<string, string> = {}
+	const existingPaths: string[] = []
+
+	for (const page of pages as Array<{ path?: string; category?: unknown }>) {
+		if (!page.path) continue
+		existingPaths.push(page.path)
+
+		const segments = page.path.split('/').filter(Boolean)
+		if (segments.length >= 2 && segments[0] === 'blog') {
+			const folder = segments[1]
+			if (folder && !folderCategories[folder]) {
+				const categories = normalizeCategories(page.category)
+				if (categories.length > 0 && categories[0]) {
+					folderCategories[folder] = categories[0]
+				}
+			}
+		}
+	}
+
+	return { folderCategories, existingPaths }
+})
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 	const path = route.path
@@ -17,7 +45,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 	const items: BreadcrumbItem[] = [
 		{
 			label: 'Home',
-			path: '/',
+			to: '/',
 			active: path === '/' && !route.query.category,
 		},
 	]
@@ -27,7 +55,10 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 	}
 
 	// Valid root routes that have pages
-	const validRoutes = new Set(['about', 'profiles', 'sections'])
+	const validRoutes = new Set(['about', 'profiles', 'sections', 'categories'])
+	const blogIndex = segments.indexOf('blog')
+	const folderCategories = blogMeta.value?.folderCategories ?? {}
+	const existingPaths = new Set(blogMeta.value?.existingPaths ?? [])
 
 	// Build breadcrumb trail
 	let currentPath = ''
@@ -53,12 +84,28 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 			label = 'Blog'
 		}
 
-		// Only create clickable links for valid routes or last segment (if not active)
-		const hasValidPath = validRoutes.has(segment) || isLast || segment === 'blog'
+		// Link blog category segment (e.g. /blog/math/... -> /blog?category=Mathematics)
+		const isBlogCategorySegment = blogIndex !== -1 && index === blogIndex + 1 && !isLast
+		if (isBlogCategorySegment) {
+			const blogPath = `/${segments.slice(0, blogIndex + 1).join('/')}`
+			const category = folderCategories[segment] || label
+			items.push({
+				label: category,
+				to: { path: blogPath, query: { category } },
+				active,
+			})
+			return
+		}
+
+		const hasValidPath =
+			validRoutes.has(segment)
+			|| isLast
+			|| segment === 'blog'
+			|| existingPaths.has(currentPath)
 
 		items.push({
 			label,
-			path: hasValidPath ? currentPath : undefined,
+			to: hasValidPath ? currentPath : undefined,
 			active,
 		})
 	})
@@ -66,8 +113,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 	if (route.query.category) {
 		items.push({
 			label: String(route.query.category),
-			path: undefined,
-			active: true
+			to: undefined,
+			active: true,
 		})
 	}
 
@@ -83,12 +130,12 @@ const showBreadcrumb = computed(() => route.path !== '/')
 		<nav class="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
 			<div
 				v-for="(item, index) in breadcrumbs"
-				:key="item.label"
+				:key="`${item.label}-${index}`"
 				class="flex items-center gap-2"
 			>
 				<NuxtLink
-					v-if="item.path && !item.active"
-					:to="item.path"
+					v-if="item.to && !item.active"
+					:to="item.to"
 					class="text-zinc-400 hover:text-emerald-400 transition-colors duration-200"
 				>
 					{{ item.label }}
