@@ -11,3 +11,5 @@ pnpm-lock.yaml
 
 # Assets that should not be reformatted
 public/
+
+./devenv.nix

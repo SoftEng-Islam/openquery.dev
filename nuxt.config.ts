@@ -15,6 +15,7 @@ export default defineNuxtConfig({
 		"@nuxtjs/color-mode",
 		"@comark/nuxt",
 		"shadcn-nuxt",
+		"nuxt-studio",
 	],
 	devtools: { enabled: true },
 	robots: { robotsTxt: false },

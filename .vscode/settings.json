@@ -88,5 +88,15 @@
 	"js/ts.format.enabled": true,
 	"[typescript]": {
 		"editor.defaultFormatter": "vscode.typescript-language-features"
-	}
+	},
+	"[nix]": {
+		"editor.defaultFormatter": "brettm12345.nixfmt-vscode"
+	},
+	"cSpell.words": [
+		"devenv",
+		"dotenv",
+		"gnumake",
+		"nuxt",
+		"pkgs"
+	],
 }

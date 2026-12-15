@@ -1,8 +1,5 @@
 {
   pkgs,
-  lib,
-  config,
-  inputs,
   ...
 }:
 
@@ -14,8 +11,6 @@
   packages = with pkgs; [
     git
     pnpm
-    # atuin
-    # bat
     sqlite
     pkgs.gnumake
     pkgs.gcc
@@ -28,6 +23,8 @@
   languages.javascript.lsp.enable = true;
   languages.javascript.nodejs.enable = true;
   languages.javascript.pnpm.enable = true;
+
+  dotenv.enable = true;
 
   # https://devenv.sh/basics/
   enterShell = ''
